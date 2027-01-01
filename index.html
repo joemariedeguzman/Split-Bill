@@ -256,9 +256,11 @@ $('view').value=view;
 $('view').onchange=()=>{view=$('view').value;try{localStorage.setItem(KEY+'-view',view)}catch(e){}};
 $('clear').onclick=()=>{push(JSON.stringify(S));S.bills=[];$('scanmsg').hidden=true;draw();$('back').focus()};
 $('copy').onclick=async()=>{
+  const L=byDate(()=>{
   const R=calc(),L=['SPLIT BILL',...S.bills.map((b,i)=>`${b.n||'Receipt'}${day(b.date)?`, ${day(b.date)}`:''}: ${peso(R.bills[i].total)}`),`Total: ${peso(R.total)}`,'',...S.people.map(p=>`${name(p.id)}: ${peso(R.share[p.id])}`)];
   if(R.pay.length)L.push('',...R.pay.map(([a,b,m])=>`${name(a)} pays ${name(b)} ${peso(m)}`));
   if(R.open)L.push('',`Not yet assigned: ${peso(R.open)}`);
+  return L});
   const s=L.join('\n');
   try{await navigator.clipboard.writeText(s);$('box').hidden=true;$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy summary',1800)}
   catch(e){$('box').hidden=false;$('box').value=s;$('box').select()}
@@ -593,10 +595,16 @@ function excel(){
 }
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
 const tell=t=>{$('msg').hidden=!t;$('msg').textContent=t};
+// Exports list receipts oldest first; undated ones go last and ties keep the order on the page
+function byDate(make){
+  const keep=S.bills,k=b=>day(b.date)?b.date:'9999';
+  S.bills=[...keep].sort((a,b)=>k(a)<k(b)?-1:k(a)>k(b)?1:0);
+  try{return make()}finally{S.bills=keep}
+}
 async function out(kind){
-  const c=kind==='xlsx'?null:sheet();$('pic').hidden=true;tell('');
+  const c=kind==='xlsx'?null:byDate(sheet);$('pic').hidden=true;tell('');
   try{
-    const data=kind==='xlsx'?excel():kind==='pdf'?pdf(c):new Blob([bytes(c)],{type:'image/jpeg'});
+    const data=kind==='xlsx'?byDate(excel):kind==='pdf'?pdf(c):new Blob([bytes(c)],{type:'image/jpeg'});
     // Opened as a plain file, outside Claude: the browser can download directly
     if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='Split bill.'+kind;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return}
     if(!dl)throw 0;
