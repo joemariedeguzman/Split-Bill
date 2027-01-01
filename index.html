@@ -55,14 +55,17 @@ main{display:grid;gap:36px;padding-bottom:56px}
 <p id="warn" hidden></p>
 <label class="pick" for="view">Export format<select id="view"><option value="items">Detailed: every item</option><option value="people">Summarized: table per receipt</option></select></label>
 <div class="tools three"><button id="jpg" class="main">Save JPG</button><button id="pdf" class="main">Save PDF</button><button id="xlsx" class="main">Save Excel</button></div>
-<p class="hint">The format applies to JPG and PDF. The Excel file always includes both, on separate sheets.</p>
+<p class="hint">The format applies to JPG and PDF. The Excel file always includes both, plus who pays whom, on separate sheets.</p>
 <div class="tools"><button id="copy">Copy summary</button><button id="equal">Split equally</button><button id="undo">Undo</button><button id="reset">Start over</button></div><p class="hint" style="margin-top:12px">Your entries are saved only in this browser. Anyone else who opens this page starts with a blank one.</p>
 <textarea id="box" hidden readonly aria-label="Summary text"></textarea><p id="msg" role="status" hidden></p><img id="pic" hidden alt="Split bill summary"></section>
 <style>
 #people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px;margin-block:14px 12px}
-#people>div{display:flex;gap:10px;align-items:center}#people input{flex:1;background:var(--paper)}
+#people{align-items:start}#people>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.qr{flex:none;width:52px;padding:0;border-style:dashed;color:var(--on);border-color:var(--on)}.qr.has{border-style:solid;background:var(--on);color:var(--onink)}
+.qrbox{flex:0 0 100%;display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;background:var(--paper);border-radius:12px;padding:12px}.qrbox img{display:block;width:112px;height:112px;object-fit:contain;background:#fff;border-radius:6px}.qrbox div{display:grid;gap:8px}
+#qrmsg{margin-top:12px;padding:12px 20px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}#people input{flex:1;background:var(--paper)}
 </style>
-<section><h2>People</h2><div id="people"></div><button class="add" data-a="addP">Add person</button></section>
+<section><h2>People</h2><p class="hint">Tap QR beside whoever will be paid to add their payment QR code, such as GCash, Maya or a bank. It is included in every export.</p><p id="qrmsg" role="status" hidden></p><div id="people"></div><button class="add" data-a="addP">Add person</button><input id="qrfile" type="file" accept="image/*" hidden aria-label="Payment QR code"></section>
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}.top button{color:var(--on);border-color:var(--on)}
 .empty{text-align:center;padding:32px 20px}.empty button{margin:14px auto 0}
@@ -113,6 +116,12 @@ const seed=()=>({next:1,people:[],bills:[]});
 let S=seed(),hist=[],pre='';
 // Photos stay in memory only and are gone after a reload
 const photos={};
+// Payment QR pictures are stored beside the bill, by random key, so Undo stays light and keys are never reused
+let qrs={},open_=0,qrFor=0;const pics={};
+try{qrs=JSON.parse(localStorage.getItem(KEY+'-qr'))||{}}catch(e){}
+for(const k in qrs)if(!/^data:image\/(jpeg|png);base64,[\w+/=]+$/.test(qrs[k]))delete qrs[k];
+const loadPic=k=>{const i=new Image();i.src=qrs[k];pics[k]=i;return i.decode?i.decode().catch(()=>{}):0};
+const saveQr=()=>{try{localStorage.setItem(KEY+'-qr',JSON.stringify(qrs));return true}catch(e){return false}};
 const name=id=>{const i=S.people.findIndex(p=>p.id===id);return i<0?'':S.people[i].n.trim()||'Person '+(i+1)};
 const COL=['#a80f3f','#0f6b74','#b0500a','#5b3fa6','#2f6b2a','#1f5aa8','#8a2a86','#6b4a2a'];
 const col=id=>COL[Math.max(0,S.people.findIndex(p=>p.id===id))%COL.length];
@@ -167,7 +176,7 @@ function results(){
 }
 function draw(){
   const f=document.activeElement?.id;
-  $('people').innerHTML=S.people.map((p,i)=>`<div>${av(p.id)}<input id="p${p.id}" data-k="n" value="${esc(p.n)}" placeholder="Person ${i+1}" aria-label="Name of person ${i+1}"><button class="x" data-a="delP" data-id="${p.id}" aria-label="Remove person ${i+1}">×</button></div>`).join('');
+  $('people').innerHTML=S.people.map((p,i)=>`<div>${av(p.id)}<input id="p${p.id}" data-k="n" value="${esc(p.n)}" placeholder="Person ${i+1}" aria-label="Name of person ${i+1}"><button class="qr${qrs[p.qr]?' has':''}" data-q="${p.id}" aria-label="Payment QR code of person ${i+1}"${qrs[p.qr]?` aria-expanded="${open_===p.id}"`:''}>QR</button><button class="x" data-a="delP" data-id="${p.id}" aria-label="Remove person ${i+1}">×</button>${qrs[p.qr]&&open_===p.id?`<div class="qrbox"><img src="${qrs[p.qr]}" alt="Payment QR code"><div><button data-q="${p.id}" data-do="new">Replace QR</button><button data-q="${p.id}" data-do="del">Remove QR</button></div></div>`:''}</div>`).join('');
   $('bills').innerHTML=S.bills.map(b=>`<article><div class="head"><input id="n${b.id}" data-b="${b.id}" data-k="n" value="${esc(b.n)}" placeholder="Receipt name" aria-label="Receipt name"><button class="x" data-a="delB" data-id="${b.id}" aria-label="Remove receipt">×</button></div><label class="dt"><span>Date</span><input type="date" id="e${b.id}" data-b="${b.id}" data-k="date" value="${esc(b.date||'')}"></label>${b.printed?`<p class="chk" id="k${b.id}"></p>`:''}${photos[b.id]?`<details><summary>View photo</summary><img src="${photos[b.id]}" alt="Scanned receipt"></details>`:''}<div>${b.items.map(i=>{const w=whoOf(i),all=w.length===S.people.length;
     const inp=(k,l,n)=>`<label>${l}<input${n?' class="num"':''} id="${k}${i.id}" data-b="${b.id}" data-i="${i.id}" data-k="${k}" value="${esc(i[k])}"${n?' inputmode="decimal"':''}></label>`;
     return`<div class="item"><div class="f">${inp('n','Item')}<button class="x" data-a="delI" data-b="${b.id}" data-id="${i.id}" aria-label="Remove item">×</button></div><div class="g">${inp('q','Qty',1)}${inp('p','Price',1)}<div>Amount<b id="m${i.id}"></b></div></div><div class="who"><button class="all" id="a${i.id}" data-a="all" data-b="${b.id}" data-id="${i.id}"${S.people.length?'':' hidden'} aria-pressed="${all}">Everyone</button>${S.people.map(p=>`<button id="w${i.id}-${p.id}" data-a="who" data-b="${b.id}" data-id="${i.id}" data-p="${p.id}" style="--c:${col(p.id)}" aria-pressed="${w.includes(p.id)}">${av(p.id)}<span data-name="${p.id}"></span></button>`).join('')}</div><p class="lt" id="l${i.id}"></p></div>`}).join('')}</div>
@@ -182,6 +191,35 @@ function draw(){
   $('clear').disabled=!S.bills.length;
   results();if(f)$(f)?.focus({preventScroll:true});
 }
+const qrSay=t=>{$('qrmsg').hidden=!t;$('qrmsg').textContent=t};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-q]');if(!t)return;const p=S.people.find(p=>p.id===+t.dataset.q);if(!p)return;qrSay('');
+  if(t.dataset.do==='del'){push(JSON.stringify(S));delete p.qr;open_=0;return draw()}
+  if(qrs[p.qr]&&t.dataset.do!=='new'){open_=open_===p.id?0:p.id;return draw()}
+  qrFor=p.id;$('qrfile').click();
+});
+$('qrfile').onchange=async()=>{
+  const file=$('qrfile').files[0],id=qrFor;$('qrfile').value='';if(!file)return;
+  try{
+    qrSay('Reading the QR code…');
+    const img=await new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{ok(i);URL.revokeObjectURL(u)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u});
+    const w=img.naturalWidth,h=img.naturalHeight;let box=[0,0,w,h],found=false,lib=true;
+    try{if(!self.jsQR)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';e.onload=ok;e.onerror=no;document.head.append(e)})}catch(e){lib=false}
+    // Crop a screenshot down to the code itself, with the white margin scanners need
+    if(lib)for(const m of[1000,600,1700]){
+      const k=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+      if(q){const l=q.location,P=[l.topLeftCorner,l.topRightCorner,l.bottomLeftCorner,l.bottomRightCorner],X=P.map(a=>a.x/k),Y=P.map(a=>a.y/k),s=Math.max(Math.max(...X)-Math.min(...X),Math.max(...Y)-Math.min(...Y))*1.2;
+        box=[(Math.max(...X)+Math.min(...X)-s)/2,(Math.max(...Y)+Math.min(...Y)-s)/2,s,s];found=true;break}
+      if(k===1)break}
+    const k=Math.min(found?2:1,(found?640:1000)/Math.max(box[2],box[3])),c=document.createElement('canvas');c.width=Math.round(box[2]*k);c.height=Math.round(box[3]*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(img,-box[0]*k,-box[1]*k,w*k,h*k);
+    const p=S.people.find(p=>p.id===id);if(!p)return qrSay('');
+    push(JSON.stringify(S));p.qr='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);qrs[p.qr]=c.toDataURL('image/jpeg',.92);await loadPic(p.qr);open_=id;const kept=saveQr();draw();
+    qrSay(found?`QR code added for ${name(id)}. Try scanning it once before you send the bill.`:lib?'The picture was added, but no QR code could be read in it. Try a clearer screenshot of the code.':'The picture was added, but it could not be checked while offline. Try scanning it before you send the bill.');
+    if(!kept)qrSay('The QR code will be in your exports now, but this browser has no room to keep it after you close the page.');
+  }catch(e){qrSay('That picture could not be opened. Try a JPG or PNG.')}
+};
 const bill=id=>S.bills.find(b=>b.id===+id);
 document.addEventListener('focusin',()=>pre=JSON.stringify(S));
 document.addEventListener('input',e=>{
@@ -223,6 +261,29 @@ $('copy').onclick=async()=>{
 };
 // Export: one canvas picture, saved as a JPG or wrapped in a one-page A4 PDF
 const wrapText=(x,t,w)=>{const out=[];let l='';for(let q of String(t).split(/\s+/)){while(x.measureText(q).width>w){if(l){out.push(l);l=''}let n=q.length;while(n>1&&x.measureText(q.slice(0,n)).width>w)n--;out.push(q.slice(0,n));q=q.slice(n)}const k=l?l+' '+q:q;if(x.measureText(k).width>w){out.push(l);l=q}else l=k}out.push(l);return out};
+// Who pays whom as its own table, then the payment QR codes; returns the next free y
+function payBlock(x,ops,cuts,R,M,W,y){
+  const F=(b,z)=>`${b?700:400} ${z}px Figtree, Arial, sans-serif`,red='#a80f3f',ink='#2b0d19',w=W-2*M,P=18,c=[M,M+w*.36,M+w*.72];
+  const box=(X,Y,a,h,f)=>ops.push(()=>{x.fillStyle=f;x.fillRect(X,Y,a,h)}),text=(t,X,Y,b,f,al='left',z=26)=>ops.push(()=>{x.font=F(b,z);x.fillStyle=f;x.textAlign=al;x.fillText(t,X,Y)});
+  cuts.push(y-10);text('Who pays whom',M,y+30,1,red,'left',32);y+=50;
+  const row=(a,b,v,head)=>{x.font=F(head,26);const A=wrapText(x,a,c[1]-c[0]-2*P),B=wrapText(x,b,c[2]-c[1]-2*P),h=Math.max(A.length,B.length)*34+24,Y=y;if(!head)cuts.push(Y);if(head)box(M,Y,w,h,red);
+    const f=head?'#fff':ink;A.forEach((t,i)=>text(t,c[0]+P,Y+38+i*34,head,f));B.forEach((t,i)=>text(t,c[1]+P,Y+38+i*34,head,f));text(v,M+w-P,Y+38,1,head?'#fff':red,'right');y+=h;box(M,y-1,w,2,'#dcaebd')};
+  if(R.noPayer||!R.pay.length){text(R.noPayer?'Choose who paid each receipt first.':'No one owes anything.',M,y+30,0,ink);y+=50}
+  else{row('Who pays','Pays to','Amount',1);R.pay.forEach(([a,b,v])=>row(name(a),name(b),peso(v)))}
+  const due={};R.pay.forEach(([,b,v])=>due[b]=(due[b]||0)+v);
+  const list=S.people.filter(p=>pics[p.qr]?.naturalWidth).sort((a,b)=>(due[b.id]||0)-(due[a.id]||0));
+  if(list.length){
+    const s=Math.max(330,Math.round(W*.2)),n=Math.max(1,Math.floor((w+40)/(s+40)));y+=40;cuts.push(y-10);text('Scan to pay',M,y+30,1,red,'left',32);y+=54;
+    for(let i=0;i<list.length;i+=n){
+      if(i)cuts.push(y-6);let low=y;const Y=y;
+      list.slice(i,i+n).forEach((p,k)=>{const X=M+k*(s+40),im=pics[p.qr],z=Math.min((s-16)/im.naturalWidth,(s-16)/im.naturalHeight),a=im.naturalWidth*z,h=im.naturalHeight*z;
+        box(X,Y,s,s,'#dcaebd');box(X+2,Y+2,s-4,s-4,'#fff');ops.push(()=>x.drawImage(im,X+(s-a)/2,Y+(s-h)/2,a,h));
+        x.font=F(1,28);const L=wrapText(x,'Pay '+name(p.id),s);L.forEach((t,q)=>text(t,X+s/2,Y+s+38+q*36,1,ink,'center',28));let e=Y+s+38+(L.length-1)*36;
+        if(due[p.id]){e+=36;text(peso(due[p.id])+' in total',X+s/2,e,0,red,'center')}low=Math.max(low,e+34)});
+      y=low}
+  }
+  return y+10;
+}
 // Summarized export: receipts down the side, one column per person, then the receipt total and who paid
 function table(){
   const R=calc(),M=70,P=18,NAME=300,MAX=9,c=document.createElement('canvas'),x=c.getContext('2d'),ops=[],cuts=[];
@@ -254,14 +315,8 @@ function table(){
     row('Receipt',cols.map(q=>q.h),{bold:1,head:1,fill:red,ink:'#fff'});
     R.bills.forEach((b,k)=>row(S.bills[k].n.trim()||'Receipt '+(k+1),cols.map(q=>q.v(b,k))));
     row('Total per person',cols.map(q=>q.t),{bold:1,fill:pink});
-    if(last){
-      // Bottom row: who pays whom, as many across as fit
-      const list=R.noPayer?['Choose who paid each receipt first']:R.pay.length?R.pay.map(([a,b,m])=>[`${name(a)} pays ${name(b)}`,peso(m)]):['No one owes anything'];
-      cuts.push(y);const a=Math.max(1,Math.min(list.length,Math.floor((end-M-NAME)/480))),w=(end-M-NAME)/a,Y=y;let low=y+12;
-      text('Who pays whom',M+P,Y+38,1,ink);
-      for(let i=0;i<list.length;i+=a){const top=low;list.slice(i,i+a).forEach((e,k)=>{const X=M+NAME+k*w,[t,v]=Array.isArray(e)?e:[e,''],vw=v?wide(v,1)+24:0;x.font=font(0);const l=wrapText(x,t,w-2*P-vw);l.forEach((q,z)=>text(q,X+P,top+26+z*34,0,ink));if(v)text(v,X+w-P,top+26,1,red,1);low=Math.max(low,top+l.length*34+6)})}
-      y=low+8;box(M,y-1,end-M,2,grid)}
     y+=50});
+  y=payBlock(x,ops,cuts,R,M,W,y-6)+20;
   c.width=W;c.height=Math.ceil(y+10);x.fillStyle='#fff';x.fillRect(0,0,W,c.height);ops.forEach(f=>f());c.band=band;c.cuts=cuts;c.land=most>5&&W>c.height;return c;
 }
 function sheet(){
@@ -274,8 +329,8 @@ function sheet(){
   const soft='#6b3b4c',red='#a80f3f';
   line('Split bill',peso(R.total),58,1,'#fff');const band=y+50;ops.unshift(()=>{x.fillStyle=red;x.fillRect(0,0,W,band)});y=band+44;
   S.people.forEach(p=>line(name(p.id),peso(R.share[p.id]),36,1,undefined,col(p.id)));
-  if(R.pay.length){rule();R.pay.forEach(([a,b,m])=>line(`${name(a)} pays ${name(b)}`,peso(m),30))}
   if(R.open)line('Not yet assigned',peso(R.open),30,1,red);
+  y=payBlock(x,ops,cuts,R,M,W,y+34);
 S.bills.forEach((b,i)=>{
     cuts.push(y);y+=34;line(b.n||'Receipt','',38,1,red);if(day(b.date))line(day(b.date),'',25,0,soft);rule();
     b.items.forEach((t,n)=>{if(n)cuts.push(y);const w=whoOf(t);line(`${t.n||'Item'} (${num(t.q)} × ${peso(num(t.p)*100)})`,peso(num(t.q)*num(t.p)*100),27);line(!w.length?'Not assigned':w.length===S.people.length?'Shared by everyone':w.map(name).join(', '),'',23,0,soft);y+=6});
@@ -483,7 +538,7 @@ function zip(files){
   const T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0}),enc=new TextEncoder(),out=[],dir=[];let at=0;
   const head=(sig,v,n)=>{const b=new DataView(new ArrayBuffer(n));b.setUint32(0,sig,true);v.forEach(([o,z,x])=>z===2?b.setUint16(o,x,true):b.setUint32(o,x,true));return new Uint8Array(b.buffer)};
   for(const[name,text]of files){
-    const d=enc.encode(text),n=enc.encode(name);let c=~0;for(const b of d)c=T[(c^b)&255]^c>>>8;c=~c>>>0;
+    const d=typeof text==='string'?enc.encode(text):text,n=enc.encode(name);let c=~0;for(const b of d)c=T[(c^b)&255]^c>>>8;c=~c>>>0;
     out.push(head(0x04034b50,[[4,2,20],[6,2,0x800],[12,2,0x21],[14,4,c],[18,4,d.length],[22,4,d.length],[26,2,n.length]],30),n,d);
     dir.push(head(0x02014b50,[[4,2,20],[6,2,20],[8,2,0x800],[14,2,0x21],[16,4,c],[20,4,d.length],[24,4,d.length],[28,2,n.length],[42,4,at]],46),n);at+=30+n.length+d.length}
   const size=dir.reduce((a,b)=>a+b.length,0);
@@ -493,14 +548,15 @@ function excel(){
   const R=calc(),X=t=>esc(String(t).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'')),A=n=>n<26?String.fromCharCode(65+n):A((n/26|0)-1)+A(n%26);
   // Styles: 0 plain, 1 header, 2 header right, 3 bold, 4 money, 5 money bold shaded, 6 label bold shaded, 7 date, 8 title, 9 wrapped text, 10 right, 11 header indented
   const t=(v,s=0)=>({x:v,s}),m=(v,s=4,f='')=>({n:v,s,f}),serial=v=>{const q=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');return q?{n:Date.UTC(+q[1],q[2]-1,+q[3])/864e5+25569,s:7,f:''}:t('–')};
-  const sheetXml=(rows,widths,freeze)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ${freeze[0]?`xSplit="${freeze[0]}" `:''}ySplit="${freeze[1]}" topLeftCell="${A(freeze[0])}${freeze[1]+1}" activePane="${freeze[0]?'bottomRight':'bottomLeft'}" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,y)=>`<row r="${y+1}">${r.map((c,x)=>!c?'':c.x!==undefined?c.x===''&&!c.s?'':`<c r="${A(x)}${y+1}" s="${c.s}" t="inlineStr"><is><t xml:space="preserve">${X(c.x)}</t></is></c>`:`<c r="${A(x)}${y+1}" s="${c.s}">${c.f?`<f>${c.f}</f>`:''}<v>${c.n}</v></c>`).join('')}</row>`).join('')}</sheetData><pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const sheetXml=(rows,widths,freeze,extra='')=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ${freeze[0]?`xSplit="${freeze[0]}" `:''}ySplit="${freeze[1]}" topLeftCell="${A(freeze[0])}${freeze[1]+1}" activePane="${freeze[0]?'bottomRight':'bottomLeft'}" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,y)=>`<row r="${y+1}"${r[0]?.s===8?' ht="26" customHeight="1"':''}>${r.map((c,x)=>!c?'':c.x!==undefined?c.x===''&&!c.s?'':`<c r="${A(x)}${y+1}" s="${c.s}" t="inlineStr"><is><t xml:space="preserve">${X(c.x)}</t></is></c>`:`<c r="${A(x)}${y+1}" s="${c.s}">${c.f?`<f>${c.f}</f>`:''}<v>${c.n}</v></c>`).join('')}</row>`).join('')}</sheetData><pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${extra}</worksheet>`;
   const bn=k=>S.bills[k].n.trim()||'Receipt '+(k+1),np=S.people.length,nb=S.bills.length,open=R.open?1:0,tc=2+np+open,F=4,L=F+nb-1;
   const sum=[[t('Split bill',8)],[],[t('Receipt',1),t('Date',1),...S.people.map(p=>t(name(p.id),2)),...(open?[t('Not assigned',2)]:[]),t('Receipt total',2),t('Paid by',2)]];
   R.bills.forEach((b,k)=>{const y=F+k;sum.push([t(bn(k),3),serial(S.bills[k].date),...S.people.map(p=>m((b.by[p.id]||0)/100)),...(open?[m(b.open/100)]:[]),m(b.total/100,5,np+open?`SUM(C${y}:${A(tc-1)}${y})`:''),t(name(S.bills[k].payer)||'Not set',10)])});
   const col=(i,v)=>m(v/100,5,`SUM(${A(i)}${F}:${A(i)}${L})`);
-  sum.push([t('Total per person',6),t('',6),...S.people.map((p,i)=>col(2+i,R.share[p.id])),...(open?[col(2+np,R.open)]:[]),col(tc,R.total),t('',6)],[]);
-  sum.push([t('Who pays',1),t('Pays to',1),t('Amount',2)]);
-  if(R.noPayer)sum.push([t('Choose who paid each receipt first')]);else if(!R.pay.length)sum.push([t('No one owes anything')]);else R.pay.forEach(([a,b,v])=>sum.push([t(name(a)),t(name(b)),m(v/100)]));
+  sum.push([t('Total per person',6),t('',6),...S.people.map((p,i)=>col(2+i,R.share[p.id])),...(open?[col(2+np,R.open)]:[]),col(tc,R.total),t('',6)]);
+  const pay=[[t('Who pays whom',8)],[],[t('Who pays',1),t('Pays to',1),t('Amount',2)]];
+  if(R.noPayer)pay.push([t('Choose who paid each receipt first')]);else if(!R.pay.length)pay.push([t('No one owes anything')]);else R.pay.forEach(([a,b,v])=>pay.push([t(name(a)),t(name(b)),m(v/100)]));
+  const codes=S.people.filter(p=>pics[p.qr]?.naturalWidth),at=pay.length+1;if(codes.length){pay.push([],[t('Scan to pay',8)]);codes.forEach((p,i)=>{pay.push([t('Pay '+name(p.id),3)]);for(let k=0;k<12;k++)pay.push([])})}
   const det=[[...['Receipt','Date','Item'].map(v=>t(v,1)),...['Qty','Price','Amount'].map(v=>t(v,2)),t('Shared by',11)]];
   S.bills.forEach((b,k)=>{
     const add=(n,q,p,who)=>{const y=det.length+1;det.push([t(bn(k)),serial(b.date),t(n),{n:q,s:0,f:''},m(p),m(r2(q*p),4,`ROUND(D${y}*E${y},2)`),t(who,9)])};
@@ -509,16 +565,21 @@ function excel(){
     if(num(b.disc))add('Discount',1,-num(b.disc),'In proportion to orders')});
   const end=det.length;det.push([t('Total',6),...[1,2,3,4].map(()=>t('',6)),m(r2(det.slice(1).reduce((a,q)=>a+q[5].n,0)),5,end>1?`SUM(F2:F${end})`:''),t('',6)]);
   const fit=(v,lo,hi)=>Math.min(hi,Math.max(lo,...v.map(q=>String(q).length+3)));
-  const names=S.bills.map((_,k)=>bn(k)),W1=[fit(names,20,40),Math.max(14,...R.pay.map(q=>Math.min(30,name(q[1]).length+3))),...S.people.map(p=>fit([name(p.id)],15,30)),...(open?[15]:[]),16,fit(S.people.map(p=>name(p.id)),14,30)],W2=[fit(names,16,40),14,fit(S.bills.flatMap(b=>b.items.map(i=>i.n)),22,45),8,14,15,40];
+  const names=S.bills.map((_,k)=>bn(k)),W1=[fit(names,20,40),14,...S.people.map(p=>fit([name(p.id)],15,30)),...(open?[15]:[]),16,fit(S.people.map(p=>name(p.id)),14,30)],W2=[fit(names,16,40),14,fit(S.bills.flatMap(b=>b.items.map(i=>i.n)),22,45),8,14,15,40];
   const xf=(n,fo,fi,bo,al='')=>`<xf numFmtId="${n}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${al?` applyAlignment="1"><alignment ${al}/></xf>`:'/>'}`;
   const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS='http://schemas.openxmlformats.org/',OD=NS+'officeDocument/2006/relationships',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   const styles=`${H}<styleSheet xmlns="${NS}spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;₱&quot;#,##0.00;\\-&quot;₱&quot;#,##0.00;&quot;–&quot;"/><numFmt numFmtId="165" formatCode="mmm\\ d\\,\\ yyyy"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FFA80F3F"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFA80F3F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBE4EA"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDCAEBD"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">${xf(0,0,0,1)}${xf(0,2,2,1,'vertical="center" wrapText="1"')}${xf(0,2,2,1,'horizontal="right" vertical="center" wrapText="1"')}${xf(0,1,0,1)}${xf(164,0,0,1)}${xf(164,1,3,1)}${xf(0,1,3,1)}${xf(165,0,0,1,'horizontal="left"')}${xf(0,3,0,0)}${xf(0,0,0,1,'horizontal="left" indent="1" vertical="bottom" wrapText="1"')}${xf(0,0,0,1,'horizontal="right"')}${xf(0,2,2,1,'horizontal="left" indent="1" vertical="center"')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   return zip([
-    ['[Content_Types].xml',`${H}<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`],
+    ['[Content_Types].xml',`${H}<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="${CT}worksheet+xml"/>${codes.length?`<Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`:''}<Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`],
     ['_rels/.rels',`${H}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${OD}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml',`${H}<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${OD}"><sheets><sheet name="Summarized" sheetId="1" r:id="rId1"/><sheet name="Detailed" sheetId="2" r:id="rId2"/></sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${OD}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${OD}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${OD}/styles" Target="styles.xml"/></Relationships>`],
-    ['xl/styles.xml',styles],['xl/worksheets/sheet1.xml',sheetXml(sum,W1,[1,3])],['xl/worksheets/sheet2.xml',sheetXml(det,W2,[0,1])]]);
+    ['xl/workbook.xml',`${H}<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${OD}"><sheets><sheet name="Summarized" sheetId="1" r:id="rId1"/><sheet name="Who pays whom" sheetId="3" r:id="rId4"/><sheet name="Detailed" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${OD}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${OD}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${OD}/styles" Target="styles.xml"/><Relationship Id="rId4" Type="${OD}/worksheet" Target="worksheets/sheet3.xml"/></Relationships>`],
+    ['xl/styles.xml',styles],['xl/worksheets/sheet1.xml',sheetXml(sum,W1,[1,3])],['xl/worksheets/sheet2.xml',sheetXml(det,W2,[0,1])],
+    ['xl/worksheets/sheet3.xml',sheetXml(pay,[fit(S.people.map(p=>'Pay '+name(p.id)),26,40),fit(S.people.map(p=>name(p.id)),22,40),16],[0,3],codes.length?'<drawing r:id="rId1"/>':'')],
+    ...(codes.length?[['xl/worksheets/_rels/sheet3.xml.rels',`${H}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${OD}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+      ['xl/drawings/_rels/drawing1.xml.rels',`${H}<Relationships xmlns="${NS}package/2006/relationships">${codes.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${OD}/image" Target="../media/image${i+1}.jpeg"/>`).join('')}</Relationships>`],
+      ['xl/drawings/drawing1.xml',`${H}<xdr:wsDr xmlns:xdr="${NS}drawingml/2006/spreadsheetDrawing" xmlns:a="${NS}drawingml/2006/main" xmlns:r="${OD}">${codes.map((p,i)=>{const o=pics[p.qr],k=2000000/Math.max(o.naturalWidth,o.naturalHeight),cx=Math.round(o.naturalWidth*k),cy=Math.round(o.naturalHeight*k);return`<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>60000</xdr:colOff><xdr:row>${at+2+i*13}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i+2}" name="QR ${i+1}" descr="Payment QR code"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`}).join('')}</xdr:wsDr>`],
+      ...codes.map((p,i)=>[`xl/media/image${i+1}.jpeg`,Uint8Array.from(atob(qrs[p.qr].split(',')[1]),k=>k.charCodeAt(0))])]:[])]);
 }
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
 const tell=t=>{$('msg').hidden=!t;$('msg').textContent=t};
@@ -541,7 +602,8 @@ const hot=window.claude?.hot;
 const start=d=>{let s=d?.S;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   // Earlier versions opened with sample receipts; an untouched copy of those counts as blank
   const old=s?.next===100&&s.people?.length===4&&s.people.slice(1).every((p,i)=>p.n==='Person '+(i+2))&&s.bills?.length===2&&s.bills.every(b=>b.items.every(i=>!i.who))&&Math.round(s.bills.reduce((t,b)=>t+num(b.svc)*100-num(b.disc)*100+b.items.reduce((a,i)=>a+num(i.q)*num(i.p)*100,0),0))===324098;
-  if(s?.people&&s.bills&&!old)S=s;draw()};
+  if(s?.people&&s.bills&&!old)S=s;
+  const used=S.people.map(p=>p.qr);for(const k in qrs)used.includes(k)?loadPic(k):delete qrs[k];saveQr();draw()};
 hot?.snapshot?.(()=>({S}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
