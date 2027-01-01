@@ -41,9 +41,8 @@ main{display:grid;gap:36px;padding-bottom:56px}
 .r>span:not(.av){flex:1;overflow-wrap:anywhere;line-height:1.3}.r b{font-size:20px;white-space:nowrap}
 #settle>p,.none{border-top:1px solid var(--line);padding-top:14px}
 #warn{background:var(--on);color:var(--onink);border-radius:10px;padding:12px 20px;font-weight:600;margin-top:16px}
-.seg{border:0;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.seg legend{padding:0 0 6px;font-weight:600}
-.seg button{padding-inline:6px;border-radius:10px 0 0 10px}.seg button+button{border-radius:0 10px 10px 0;border-left:0}.seg [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-@media(min-width:760px){.seg{max-width:440px}}
+.pick{display:block;margin-top:20px;font-weight:600}.pick select{margin-top:6px;background:var(--paper);font-weight:400}
+@media(min-width:760px){.pick{max-width:440px}}
 .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
 .tools button{padding-inline:6px}.tools .main{background:var(--on);border-color:var(--on);color:var(--onink)}
 @media(min-width:760px){.tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -54,7 +53,7 @@ main{display:grid;gap:36px;padding-bottom:56px}
 <main class="wrap">
 <section><div class="sum"><div class="card"><h3>Each person's share</h3><div id="shares" aria-live="polite"></div></div><div class="card"><h3>Who pays whom</h3><div id="settle"></div></div></div>
 <p id="warn" hidden></p>
-<fieldset class="seg"><legend>JPG and PDF show</legend><button id="vItems" data-v="items">Every item</button><button id="vPeople" data-v="people">Summary per person</button></fieldset>
+<label class="pick" for="view">Export format<select id="view"><option value="items">Detailed: every item</option><option value="people">Summarized: table per person</option></select></label>
 <div class="tools"><button id="jpg" class="main">Save as JPG</button><button id="pdf" class="main">Save as PDF</button><button id="copy">Copy summary</button><button id="equal">Split equally</button><button id="undo">Undo</button><button id="reset">Start over</button></div><p class="hint" style="margin-top:12px">Your entries are saved only in this browser. Anyone else who opens this page starts with a blank one.</p>
 <textarea id="box" hidden readonly aria-label="Summary text"></textarea><p id="msg" role="status" hidden></p><img id="pic" hidden alt="Split bill summary"></section>
 <style>
@@ -205,9 +204,8 @@ $('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());draw()}};
 $('equal').onclick=()=>{push(JSON.stringify(S));S.bills.forEach(b=>b.items.forEach(i=>i.who=null));draw()};
 $('reset').onclick=()=>{push(JSON.stringify(S));S=seed();draw()};
 let view='items';try{if(localStorage.getItem(KEY+'-view')==='people')view='people'}catch(e){}
-const showView=()=>document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
-document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;showView();try{localStorage.setItem(KEY+'-view',view)}catch(e){}});
-showView();
+$('view').value=view;
+$('view').onchange=()=>{view=$('view').value;try{localStorage.setItem(KEY+'-view',view)}catch(e){}};
 $('clear').onclick=()=>{push(JSON.stringify(S));S.bills=[];$('scanmsg').hidden=true;draw();$('back').focus()};
 $('copy').onclick=async()=>{
   const R=calc(),L=['SPLIT BILL',...S.bills.map((b,i)=>`${b.n||'Receipt'}: ${peso(R.bills[i].total)}`),`Total: ${peso(R.total)}`,'',...S.people.map(p=>`${name(p.id)}: ${peso(R.share[p.id])}`)];
@@ -218,10 +216,51 @@ $('copy').onclick=async()=>{
   catch(e){$('box').hidden=false;$('box').value=s;$('box').select()}
 };
 // Export: one canvas picture, saved as a JPG or wrapped in a one-page A4 PDF
+const wrapText=(x,t,w)=>{const out=[];let l='';for(let q of String(t).split(/\s+/)){while(x.measureText(q).width>w){if(l){out.push(l);l=''}let n=q.length;while(n>1&&x.measureText(q.slice(0,n)).width>w)n--;out.push(q.slice(0,n));q=q.slice(n)}const k=l?l+' '+q:q;if(x.measureText(k).width>w){out.push(l);l=q}else l=k}out.push(l);return out};
+// Summarized export: names down the side, one column per receipt, total per person last
+function table(){
+  const R=calc(),M=70,P=18,NAME=270,MAX=10,c=document.createElement('canvas'),x=c.getContext('2d'),ops=[],cuts=[],n=S.bills.length;
+  const red='#a80f3f',ink='#2b0d19',soft='#6b3b4c',pink='#fbe4ea',grid='#dcaebd',Z=26;
+  const font=(b,z=Z)=>`${b?700:400} ${z}px Figtree, Arial, sans-serif`,wide=(t,b)=>{x.font=font(b);return x.measureText(t).width};
+  const cw=Math.ceil(Math.max(165,...R.bills.map(b=>wide(peso(b.total),1)+2*P),...Object.values(R.share).map(v=>wide(peso(v),1)+2*P),wide(peso(R.total),1)+2*P));
+  // More than ten receipts continue in a second table underneath, which then holds the total
+  const blocks=[],per=Math.ceil(n/Math.ceil(n/MAX));for(let i=0;i<n;i+=per)blocks.push(R.bills.map((_,k)=>k).slice(i,i+per));
+  const most=Math.max(...blocks.map((b,i)=>b.length+(i===blocks.length-1?1:0))),W=Math.max(1240,2*M+NAME+most*cw),col=(W-2*M-NAME)/most;
+  const box=(X,Y,w,h,f)=>ops.push(()=>{x.fillStyle=f;x.fillRect(X,Y,w,h)});
+  const text=(t,X,Y,b,f,right,z)=>ops.push(()=>{x.font=font(b,z);x.fillStyle=f;x.textAlign=right?'right':'left';x.fillText(t,X,Y)});
+  const band=130;box(0,0,W,band,red);text('Split bill',M,84,1,'#fff',0,54);text(peso(R.total),W-M,84,1,'#fff',1,54);
+  let y=band+44;
+  blocks.forEach((ids,bi)=>{
+    const last=bi===blocks.length-1,cols=ids.length+(last?1:0),end=M+NAME+cols*col;cuts.push(y-20);
+    const row=(label,cells,o={})=>{
+      x.font=font(o.bold||o.lead);const L=wrapText(x,label,NAME-2*P-(o.dot?42:0));x.font=font(o.bold);
+      const C=cells.map((t,i)=>{x.font=font(o.bold||last&&i===cols-1);return wrapText(x,t,col-2*P)}),h=Math.max(L.length,...C.map(a=>a.length))*34+24,Y=y;
+      if(!o.head)cuts.push(Y);
+      if(o.fill)box(M,Y,end-M,h,o.fill);else if(last)box(end-col,Y,col,h,pink);
+      if(o.dot)ops.push(()=>{x.fillStyle=o.dot;x.beginPath();x.arc(M+P+13,Y+29,13,0,7);x.fill()});
+      L.forEach((t,i)=>text(t,M+P+(o.dot?42:0),Y+38+i*34,o.bold||o.lead,o.ink||ink));
+      C.forEach((a,i)=>a.forEach((t,k)=>text(t,M+NAME+(i+1)*col-P,Y+38+k*34,o.bold||last&&i===cols-1,o.ink||(t==='–'?soft:ink),1)));
+      y+=h;box(M,y-1,end-M,2,grid)};
+    row('Name',[...ids.map(i=>S.bills[i].n.trim()||'Receipt '+(i+1)),...(last?['Total per person']:[])],{bold:1,head:1,fill:red,ink:'#fff'});
+    S.people.forEach(p=>row(name(p.id),[...ids.map(i=>R.bills[i].by[p.id]?peso(R.bills[i].by[p.id]):'–'),...(last?[peso(R.share[p.id])]:[])],{dot:COL[S.people.indexOf(p)%COL.length],lead:1}));
+    if(R.open)row('Not assigned',[...ids.map(i=>R.bills[i].open?peso(R.bills[i].open):'–'),...(last?[peso(R.open)]:[])],{lead:1,ink:red});
+    row('Receipt total',[...ids.map(i=>peso(R.bills[i].total)),...(last?[peso(R.total)]:[])],{bold:1,fill:pink});
+    row('Paid by',[...ids.map(i=>name(S.bills[i].payer)||'Not set'),...(last?['']:[])],{lead:1});
+    if(last){
+      // Bottom row: who pays whom, as many across as fit
+      const list=R.noPayer?['Choose who paid each receipt first']:R.pay.length?R.pay.map(([a,b,m])=>[`${name(a)} pays ${name(b)}`,peso(m)]):['No one owes anything'];
+      cuts.push(y);const a=Math.max(1,Math.min(list.length,Math.floor((end-M-NAME)/480))),w=(end-M-NAME)/a,Y=y;let low=y+12;
+      text('Who pays whom',M+P,Y+38,1,ink);
+      for(let i=0;i<list.length;i+=a){const top=low;list.slice(i,i+a).forEach((e,k)=>{const X=M+NAME+k*w,[t,v]=Array.isArray(e)?e:[e,''],vw=v?wide(v,1)+24:0;x.font=font(0);const l=wrapText(x,t,w-2*P-vw);l.forEach((q,z)=>text(q,X+P,top+26+z*34,0,ink));if(v)text(v,X+w-P,top+26,1,red,1);low=Math.max(low,top+l.length*34+6)})}
+      y=low+8;box(M,y-1,end-M,2,grid)}
+    y+=50});
+  c.width=W;c.height=Math.ceil(y+10);x.fillStyle='#fff';x.fillRect(0,0,W,c.height);ops.forEach(f=>f());c.band=band;c.cuts=cuts;c.land=most>4;return c;
+}
 function sheet(){
+  if(view==='people')return table();
   const R=calc(),W=1240,M=90,c=document.createElement('canvas'),x=c.getContext('2d'),ops=[];let y=54,A=M,B=W-M;const cuts=[];
   const font=(z,b)=>`${b?700:400} ${z}px Figtree, Arial, sans-serif`;
-  const wrap=(t,w)=>{const out=[];let l='';for(let q of String(t).split(/\s+/)){while(x.measureText(q).width>w){if(l){out.push(l);l=''}let n=q.length;while(n>1&&x.measureText(q.slice(0,n)).width>w)n--;out.push(q.slice(0,n));q=q.slice(n)}const k=l?l+' '+q:q;if(x.measureText(k).width>w){out.push(l);l=q}else l=k}out.push(l);return out};
+  const wrap=(t,w)=>wrapText(x,t,w);
   const line=(t,v,z,b,col='#2b0d19',dot)=>{x.font=font(z,b);const rw=v?x.measureText(v).width+40:0,L=dot?A+48:A,end=B;if(dot){const cy=y+z*.66;ops.push(()=>{x.fillStyle=dot;x.beginPath();x.arc(L-33,cy,z*.42,0,7);x.fill()})}wrap(t,B-L-rw).forEach((p,i)=>{const at=y+z;ops.push(()=>{x.font=font(z,b);x.fillStyle=col;x.textAlign='left';x.fillText(p,L,at);if(v&&!i){x.textAlign='right';x.fillText(v,end,at)}});y+=z*1.38})};
   const rule=()=>{y+=16;const at=y,a=A,w=B-A;ops.push(()=>{x.fillStyle='#c98fa2';x.fillRect(a,at,w,2)});y+=20};
   const soft='#6b3b4c',red='#a80f3f';
@@ -229,18 +268,7 @@ function sheet(){
   S.people.forEach(p=>line(name(p.id),peso(R.share[p.id]),36,1,undefined,col(p.id)));
   if(R.pay.length){rule();R.pay.forEach(([a,b,m])=>line(`${name(a)} pays ${name(b)}`,peso(m),30))}
   if(R.open)line('Not yet assigned',peso(R.open),30,1,red);
-  if(view==='people'){
-    // Receipts sit two across, so a long list still fits one readable page
-    const two=S.bills.length>1,mid=(W-2*M-60)/2;let top=y,low=y;
-    S.bills.forEach((b,i)=>{
-      const right=two&&i%2;if(!right){top=low;cuts.push(top)}y=top+34;A=right?M+mid+60:M;B=two&&!right?M+mid:W-M;
-      line(b.n||'Receipt',peso(R.bills[i].total),30,1,red);rule();
-      S.people.forEach(p=>{if(R.bills[i].by[p.id])line(name(p.id),peso(R.bills[i].by[p.id]),27,0,undefined,col(p.id))});
-      if(R.bills[i].open)line('Not yet assigned',peso(R.bills[i].open),27,1,red);
-      if(name(b.payer))line('Paid by '+name(b.payer),'',23,0,soft);
-      low=Math.max(low,y)});
-    y=low;
-  }else S.bills.forEach((b,i)=>{
+S.bills.forEach((b,i)=>{
     cuts.push(y);y+=34;line(b.n||'Receipt','',38,1,red);rule();
     b.items.forEach((t,n)=>{if(n)cuts.push(y);const w=whoOf(t);line(`${t.n||'Item'} (${num(t.q)} × ${peso(num(t.p)*100)})`,peso(num(t.q)*num(t.p)*100),27);line(!w.length?'Not assigned':w.length===S.people.length?'Shared by everyone':w.map(name).join(', '),'',23,0,soft);y+=6});
     rule();if(num(b.svc))line('Service charge',peso(num(b.svc)*100),27);if(num(b.disc))line('Discount','−'+peso(num(b.disc)*100),27);
@@ -251,9 +279,9 @@ function sheet(){
 const bytes=c=>Uint8Array.from(atob(c.toDataURL('image/jpeg',.93).split(',')[1]),k=>k.charCodeAt(0));
 function pdf(c){
   // Up to about 1.6 A4 pages is scaled onto one; longer bills break between items or receipts
-  const A4=c.width*842/595,pages=[];
-  if(c.height<=A4*1.6)pages.push({from:0,to:c.height,k:Math.min(595/c.width,842/c.height),pad:0});
-  else{let from=0;while(from<c.height){const pad=from?60:0,max=from+A4-pad-60;let to=c.height;if(to>max){const ok=c.cuts.filter(v=>v>from+200&&v<=max);to=ok.length?ok[ok.length-1]:max}pages.push({from,to:Math.ceil(to),k:595/c.width,pad});from=Math.ceil(to)}}
+  const[PW,PH]=c.land?[842,595]:[595,842],A4=c.width*PH/PW,pages=[];
+  if(c.height<=A4*1.6)pages.push({from:0,to:c.height,k:Math.min(PW/c.width,PH/c.height),pad:0});
+  else{let from=0;while(from<c.height){const pad=from?60:0,max=from+A4-pad-60;let to=c.height;if(to>max){const ok=c.cuts.filter(v=>v>from+200&&v<=max);to=ok.length?ok[ok.length-1]:max}pages.push({from,to:Math.ceil(to),k:PW/c.width,pad});from=Math.ceil(to)}}
   const enc=new TextEncoder(),parts=[],off=[];let n=0;
   const add=p=>{const u=typeof p==='string'?enc.encode(p):p;parts.push(u);n+=u.length},obj=t=>{off.push(n);add(`${off.length} 0 obj\n${t}`)};
   add('%PDF-1.4\n');
@@ -261,8 +289,8 @@ function pdf(c){
   pages.forEach((p,i)=>{
     const s=document.createElement('canvas'),H=p.to-p.from;s.width=c.width;s.height=H;s.getContext('2d').drawImage(c,0,-p.from);
     const j=bytes(s),k=p.k,w=c.width*k,h=H*k,b=c.band*k,f=v=>v.toFixed(2);
-    const d=`${i?'':`0.659 0.059 0.247 rg 0 ${f(842-b)} 595 ${f(b)} re f `}q ${f(w)} 0 0 ${f(h)} ${f((595-w)/2)} ${f(842-h-p.pad*k)} cm /I Do Q`;
-    obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${5+i*3} 0 R>>>>/Contents ${4+i*3} 0 R>>\nendobj\n`);
+    const d=`${i?'':`0.659 0.059 0.247 rg 0 ${f(PH-b)} ${PW} ${f(b)} re f `}q ${f(w)} 0 0 ${f(h)} ${f((PW-w)/2)} ${f(PH-h-p.pad*k)} cm /I Do Q`;
+    obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW} ${PH}]/Resources<</XObject<</I ${5+i*3} 0 R>>>>/Contents ${4+i*3} 0 R>>\nendobj\n`);
     obj(`<</Length ${d.length}>>\nstream\n${d}\nendstream\nendobj\n`);
     obj(`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);add(j);add('\nendstream\nendobj\n')});
   const at=n,z=off.length+1;add(`xref\n0 ${z}\n0000000000 65535 f \n${off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${z}/Root 1 0 R>>\nstartxref\n${at}\n%%EOF`);
