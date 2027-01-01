@@ -9,9 +9,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-.wrap{width:100%;max-width:1160px;margin-inline:auto;padding-inline:var(--g)}
+.wrap{width:100%;max-width:1120px;margin-inline:auto;padding-inline:var(--g)}
 @media(min-width:760px){:root{--g:32px;--gap:24px}}
-h1,h2,h3,p{margin:0}h2{font-size:26px;line-height:1.2;font-weight:800}h3{font-size:18px;line-height:1.3}
+h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.3;font-weight:700}h3{font-size:18px;line-height:1.3}
 button,input,select{display:block;font:inherit;color:inherit;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);padding:0 12px;margin:0}
 button{cursor:pointer;font-weight:600;background:var(--paper)}button:disabled{opacity:.5;cursor:default}
 input,select{width:100%}.num{text-align:right}
@@ -32,78 +32,78 @@ h1{font-size:clamp(20px,3.4vw,28px);line-height:1.2;font-weight:600}
 #plate text{font:700 18px Figtree,system-ui,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
 </style>
 <header><div class="wrap"><div><h1>Split bill</h1><strong id="grand"></strong><p id="count"></p></div>
-<svg id="plate" viewBox="0 0 300 240" role="img" aria-label="Plate divided by each person's share"></svg></div></header>
+<svg id="plate" viewBox="7 0 281 240" role="img" aria-label="Plate divided by each person's share"></svg></div></header>
 <style>
-main{display:grid;gap:36px;padding-bottom:56px}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--gap);margin-top:-56px}
-.sum h3{margin-bottom:8px}
-.r{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
-.r>span:not(.av){flex:1;overflow-wrap:anywhere;line-height:1.3}.r b{font-size:20px;white-space:nowrap}
-#settle>p,.none{border-top:1px solid var(--line);padding-top:14px}
-#warn{background:var(--on);color:var(--onink);border-radius:10px;padding:12px 20px;font-weight:600;margin-top:16px}
-.pick{display:block;margin-top:20px;font-weight:600}.pick select{margin-top:6px;background:var(--paper);font-weight:400}
-@media(min-width:760px){.pick{max-width:440px}}
-.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
-.tools button{padding-inline:6px}.tools .main{background:var(--on);border-color:var(--on);color:var(--onink)}
-.tools.three{grid-template-columns:repeat(3,minmax(0,1fr))}.three+.hint{margin-top:8px}
-@media(min-width:760px){.tools{grid-template-columns:repeat(4,minmax(0,1fr))}}
-#msg{margin-top:16px}#pic{display:block;width:100%;max-width:560px;margin-top:12px}
-#box{display:block;width:100%;height:170px;margin-top:16px;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px}
+main{display:grid;gap:var(--gap);padding-bottom:48px}main>*{min-width:0}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-top:-56px}
+@media(max-width:759px){.sum{grid-template-columns:minmax(0,1fr)}}
+.card h2,.card h3{margin-bottom:12px}
+.hint{color:var(--soft);font-size:15px}
+.r{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.r:last-child{margin-bottom:-8px}.r>span:not(.av){overflow-wrap:anywhere;line-height:1.3}.r b{font-size:20px;white-space:nowrap}
+#settle>p,.none{border-top:1px solid var(--line);padding-top:12px}
+.note{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+#warn{background:var(--on);color:var(--onink);border-radius:10px;padding:12px 20px;font-weight:600}
+label{display:block;font-size:14px;line-height:20px;color:var(--soft)}label input,label select{color:var(--ink);font-size:16px;margin-top:4px}
+.main{background:var(--on);border-color:var(--on);color:var(--onink)}
+.grid4{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end}.grid4 button{padding-inline:4px;width:100%}
+.grid4 label{grid-column:1/-1}.grid4 .main{grid-column:span 2}.grid4 .alt{grid-column:span 3}
+@media(min-width:760px){.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid4 label,.grid4 .main,.grid4 .alt{grid-column:auto}}
+.grid4+.hint{margin-block:12px 20px}.grid4+.hint.end{margin-bottom:0}
+#pic{display:block;width:100%;max-width:560px;margin-top:12px}#msg,#box{margin-top:16px}
+#box{display:block;width:100%;height:170px;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px}
 </style>
 <main class="wrap">
-<section><div class="sum"><div class="card"><h3>Each person's share</h3><div id="shares" aria-live="polite"></div></div><div class="card"><h3>Who pays whom</h3><div id="settle"></div></div></div>
+<div class="sum"><section class="card"><h2>Each person's share</h2><div id="shares" aria-live="polite"></div></section><section class="card"><h2>Who pays whom</h2><div id="settle"></div></section></div>
 <p id="warn" hidden></p>
-<label class="pick" for="view">Export format<select id="view"><option value="items">Detailed: every item</option><option value="people">Summarized: table per receipt</option></select></label>
-<div class="tools three"><button id="jpg" class="main">Save JPG</button><button id="pdf" class="main">Save PDF</button><button id="xlsx" class="main">Save Excel</button></div>
-<p class="hint">The format applies to JPG and PDF. The Excel file always includes both, plus who pays whom, on separate sheets.</p>
-<div class="tools"><button id="copy">Copy summary</button><button id="equal">Split equally</button><button id="undo">Undo</button><button id="reset">Start over</button></div><p class="hint" style="margin-top:12px">Your entries are saved only in this browser. Anyone else who opens this page starts with a blank one.</p>
-<textarea id="box" hidden readonly aria-label="Summary text"></textarea><p id="msg" role="status" hidden></p><img id="pic" hidden alt="Split bill summary"></section>
+<section class="card"><h2>Save and share</h2>
+<div class="grid4"><label for="view">Export format<select id="view"><option value="items">Detailed</option><option value="people">Summarized</option></select></label><button id="jpg" class="main">Save JPG</button><button id="pdf" class="main">Save PDF</button><button id="xlsx" class="main">Save Excel</button></div>
+<p class="hint">Detailed lists every item. Summarized is one table of receipts and people. Both apply to JPG and PDF. The Excel file always includes both, plus who pays whom, on separate sheets.</p>
+<div class="grid4"><button id="copy" class="alt">Copy summary</button><button id="equal" class="alt">Split equally</button><button id="undo" class="alt">Undo</button><button id="reset" class="alt">Start over</button></div>
+<p class="hint end">Your entries are saved only in this browser. Anyone else who opens this page starts with a blank one.</p>
+<textarea id="box" hidden readonly aria-label="Summary text"></textarea><p id="msg" class="note" role="status" hidden></p><img id="pic" hidden alt="Split bill summary"></section>
 <style>
-#people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px;margin-block:14px 12px}
-#people{align-items:start}#people>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.qr{flex:none;width:52px;padding:0;border-style:dashed;color:var(--on);border-color:var(--on)}.qr.has{border-style:solid;background:var(--on);color:var(--onink)}
-.qrbox{flex:0 0 100%;display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;background:var(--paper);border-radius:12px;padding:12px}.qrbox img{display:block;width:112px;height:112px;object-fit:contain;background:#fff;border-radius:6px}.qrbox div{display:grid;gap:8px}
-#qrmsg{margin-top:12px;padding:12px 20px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}#people input{flex:1;background:var(--paper)}
+#people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px calc(var(--gap) + 40px);margin-block:16px 12px}
+@media(max-width:759px){#people{grid-template-columns:minmax(0,1fr)}}#people:empty{margin-block:4px 12px}
+.p{display:grid;grid-template-columns:32px minmax(0,1fr) 52px 44px;gap:8px;align-items:center}
+.qr{padding:0;border-style:dashed;color:var(--on);border-color:var(--on)}.qr.has{border-style:solid;background:var(--on);color:var(--onink)}
+.qrbox{grid-column:1/-1;display:grid;grid-template-columns:120px minmax(0,220px);gap:16px;align-items:center;padding:16px}.qrbox img{display:block;width:120px;height:120px;object-fit:contain;background:#fff;border-radius:6px}.qrbox div{display:grid;gap:8px}.qrbox strong{overflow-wrap:anywhere;line-height:1.3}
+#qrmsg{margin-top:12px}
 </style>
-<section><h2>People</h2><p class="hint">Tap QR beside whoever will be paid to add their payment QR code, such as GCash, Maya or a bank. It is included in every export.</p><p id="qrmsg" role="status" hidden></p><div id="people"></div><button class="add" data-a="addP">Add person</button><input id="qrfile" type="file" accept="image/*" hidden aria-label="Payment QR code"></section>
+<section class="card"><h2>People</h2><p class="hint">Tap QR beside whoever will be paid to add their payment QR code, such as GCash, Maya or a bank. It is included in every export.</p><p id="qrmsg" class="note" role="status" hidden></p><div id="people"></div><button class="add" data-a="addP">Add person</button><input id="qrfile" type="file" accept="image/*" hidden aria-label="Payment QR code"></section>
 <style>
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.top button{color:var(--on);border-color:var(--on)}
-.empty{text-align:center;padding:32px 20px}.empty button{margin:14px auto 0}
-.hint{color:var(--soft);margin-top:4px;max-width:68ch}
-#bills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--gap);align-items:start;margin-block:16px}
-article{background:var(--paper);padding:20px 20px 32px;--z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;-webkit-mask:var(--z);mask:var(--z)}
-article label{display:block;font-size:14px;line-height:20px;color:var(--soft)}article label input{color:var(--ink);font-size:16px;margin-top:2px}
-.head{display:flex;gap:10px}.head input{font-weight:800;font-size:20px}
-.dt{display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-top:10px;font-size:16px!important}.dt input{margin:0!important;-webkit-appearance:none;appearance:none;text-align:left}
-.item{border-top:2px dashed var(--line);margin-top:18px;padding-top:16px}
-.f{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:end}
-.g{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(0,4fr);gap:10px;margin-top:10px}
-.g div{font-size:14px;line-height:20px;color:var(--soft);text-align:right}.g b{display:block;margin-top:2px;font-size:18px;line-height:44px;color:var(--ink);white-space:nowrap}
-.g label{text-align:right}
-.who{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.who button{display:flex;align-items:center;gap:8px;border-radius:22px;padding:0 14px 0 5px;font-size:15px;max-width:100%;color:var(--soft)}
-.who .all{padding-inline:16px}.who button>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.who [aria-pressed=false]{border-style:dashed}.who [aria-pressed=false] .av{opacity:.35}
-.who [aria-pressed=true]{color:var(--ink);background:var(--field);border:2px solid var(--c,var(--on));padding-left:4px}
-.who .all[aria-pressed=true]{background:var(--on);color:var(--onink);padding-inline:15px}
-.lt{margin-top:8px;font-size:15px;color:var(--soft)}
-.sumup{border-top:2px dashed var(--line);margin-top:18px;padding-top:16px;display:grid;gap:10px}
-.sumup>*{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;font-size:16px!important}
-.sumup b{text-align:right;padding-right:13px;white-space:nowrap}.sumup input{margin:0!important}
-.tot{font-weight:800;border-block:1px solid var(--line);padding-block:10px}.tot b,.tot span{font-size:22px}
-article .add{margin-top:18px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.two button{padding-inline:6px}
-#scan{background:var(--on);border-color:var(--on);color:var(--onink)}
-#busy{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 20px}#busytext{flex:1}
-.spin{flex:none;width:24px;height:24px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--on);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
-#scanmsg{margin-top:12px;padding:12px 20px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
-.chk{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--field);border:1px solid var(--line);font-size:15px}.chk.bad{border:2px solid var(--on);font-weight:600}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;margin-top:12px}.top button{color:var(--on);border-color:var(--on)}.top p{grid-column:1/-1}
+.empty{text-align:center;padding:32px 20px;grid-column:1/-1}.empty h3{margin-bottom:4px}.empty button{margin:14px auto 0}
+#bills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}
+@media(max-width:859px){#bills{grid-template-columns:minmax(0,1fr)}}
+article{background:var(--paper);padding:20px 20px 32px;border-radius:16px 16px 0 0;--z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;-webkit-mask:var(--z);mask:var(--z)}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}.head input{font-weight:700;font-size:18px}
+.dt{margin-top:12px}.dt input{-webkit-appearance:none;appearance:none;text-align:left}
+.item,.sumup{border-top:2px dashed var(--line);margin-top:20px;padding-top:16px}
+.g{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,5fr);gap:8px;margin-top:12px}
+.g div{font-size:14px;line-height:20px;color:var(--soft)}.g b{display:block;margin-top:4px;height:44px;line-height:44px;padding-right:13px;text-align:right;font-size:16px;color:var(--ink);background:var(--bg);border-radius:10px;white-space:nowrap}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:12px}
+.who button{display:flex;align-items:center;gap:8px;width:100%;padding:0 10px 0 5px;font-size:15px;border-style:dashed;color:var(--soft)}
+.who .all{justify-content:center;padding-inline:10px}.who button>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who [aria-pressed=false] .av{opacity:.35}.who [aria-pressed=true]{color:var(--ink);background:var(--field);border:1px solid var(--c,var(--on));box-shadow:inset 0 0 0 1px var(--c,var(--on))}
+.who .all[aria-pressed=true]{background:var(--on);color:var(--onink)}
+.lt{margin-top:8px;font-size:14px;color:var(--soft)}
+.sumup{display:grid;gap:8px}.sumup>*{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;min-height:44px;font-size:16px;color:var(--ink)}
+.sumup b{text-align:right;padding-right:13px;white-space:nowrap}.sumup input,.sumup select{margin:0}
+.tot{font-weight:800;border-block:1px solid var(--line);padding-block:8px}.tot b,.tot span{font-size:22px;line-height:1.3}
+article .add{margin-top:20px}
+.chk{margin-top:12px;padding:11px 12px;border-radius:10px;background:var(--field);border:1px solid var(--line);font-size:15px}.chk.bad{border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on);font-weight:600}
 summary{min-height:44px;line-height:44px;margin-top:8px;cursor:pointer;font-weight:600;color:var(--on)}details img{display:block;width:100%;height:auto;border-radius:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.two button{padding-inline:4px;width:100%}
+#busy{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:12px;margin-top:12px}#scanmsg{margin-top:12px}
+.spin{width:24px;height:24px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--on);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
 </style>
-<section><div class="top"><h2>Receipts</h2><button id="clear">Clear all receipts</button></div><p class="hint">Tap a name to include or remove that person from an item. Service charge and discount are shared in proportion to each order.</p><div id="bills"></div><h3>Add a receipt</h3><p class="hint">Scan a photo to turn it into editable items. You can pick more than one photo.</p>
-<div class="two"><button id="scan">Scan receipt photo</button><button class="add" data-a="addB">Type it in</button></div>
+<div class="top"><h2>Receipts</h2><button id="clear">Clear all receipts</button><p class="hint">Tap a name to include or remove that person from an item. Service charge and discount are shared in proportion to each order.</p></div>
+<div id="bills"></div>
+<section class="card"><h2>Add a receipt</h2><p class="hint">Scan a photo to turn it into editable items. You can pick more than one photo.</p>
+<div class="two"><button id="scan" class="main">Scan receipt photo</button><button class="add" data-a="addB">Type it in</button></div>
 <input id="file" type="file" accept="image/*" multiple hidden aria-label="Receipt photos">
-<div id="busy" class="card" hidden><span class="spin"></span><p id="busytext" role="status"></p><button id="stop">Stop</button></div><p id="scanmsg" role="status" hidden></p></section>
+<div id="busy" class="note" hidden><span class="spin"></span><p id="busytext" role="status"></p><button id="stop">Stop</button></div><p id="scanmsg" class="note" role="status" hidden></p></section>
 </main>
 <script>
 {
@@ -176,8 +176,9 @@ function results(){
 }
 function draw(){
   const f=document.activeElement?.id;
-  $('people').innerHTML=S.people.map((p,i)=>`<div>${av(p.id)}<input id="p${p.id}" data-k="n" value="${esc(p.n)}" placeholder="Person ${i+1}" aria-label="Name of person ${i+1}"><button class="qr${qrs[p.qr]?' has':''}" data-q="${p.id}" aria-label="Payment QR code of person ${i+1}"${qrs[p.qr]?` aria-expanded="${open_===p.id}"`:''}>QR</button><button class="x" data-a="delP" data-id="${p.id}" aria-label="Remove person ${i+1}">×</button>${qrs[p.qr]&&open_===p.id?`<div class="qrbox"><img src="${qrs[p.qr]}" alt="Payment QR code"><div><button data-q="${p.id}" data-do="new">Replace QR</button><button data-q="${p.id}" data-do="del">Remove QR</button></div></div>`:''}</div>`).join('');
-  $('bills').innerHTML=S.bills.map(b=>`<article><div class="head"><input id="n${b.id}" data-b="${b.id}" data-k="n" value="${esc(b.n)}" placeholder="Receipt name" aria-label="Receipt name"><button class="x" data-a="delB" data-id="${b.id}" aria-label="Remove receipt">×</button></div><label class="dt"><span>Date</span><input type="date" id="e${b.id}" data-b="${b.id}" data-k="date" value="${esc(b.date||'')}"></label>${b.printed?`<p class="chk" id="k${b.id}"></p>`:''}${photos[b.id]?`<details><summary>View photo</summary><img src="${photos[b.id]}" alt="Scanned receipt"></details>`:''}<div>${b.items.map(i=>{const w=whoOf(i),all=w.length===S.people.length;
+  const shown=S.people.find(p=>p.id===open_&&qrs[p.qr]);
+  $('people').innerHTML=S.people.map((p,i)=>`<div class="p">${av(p.id)}<input id="p${p.id}" data-k="n" value="${esc(p.n)}" placeholder="Person ${i+1}" aria-label="Name of person ${i+1}"><button class="qr${qrs[p.qr]?' has':''}" data-q="${p.id}" aria-label="Payment QR code of person ${i+1}"${qrs[p.qr]?` aria-expanded="${open_===p.id}"`:''}>QR</button><button class="x" data-a="delP" data-id="${p.id}" aria-label="Remove person ${i+1}">×</button></div>`).join('')+(shown?`<div class="qrbox note"><img src="${qrs[shown.qr]}" alt="Payment QR code"><div><strong>QR of <span data-name="${shown.id}"></span></strong><button data-q="${shown.id}" data-do="new">Replace QR</button><button data-q="${shown.id}" data-do="del">Remove QR</button></div></div>`:'');
+  $('bills').innerHTML=S.bills.map(b=>`<article><div class="f head"><label>Receipt<input id="n${b.id}" data-b="${b.id}" data-k="n" value="${esc(b.n)}" placeholder="Store name"></label><button class="x" data-a="delB" data-id="${b.id}" aria-label="Remove receipt">×</button></div><label class="dt">Date<input type="date" id="e${b.id}" data-b="${b.id}" data-k="date" value="${esc(b.date||'')}"></label>${b.printed?`<p class="chk" id="k${b.id}"></p>`:''}${photos[b.id]?`<details><summary>View photo</summary><img src="${photos[b.id]}" alt="Scanned receipt"></details>`:''}<div>${b.items.map(i=>{const w=whoOf(i),all=w.length===S.people.length;
     const inp=(k,l,n)=>`<label>${l}<input${n?' class="num"':''} id="${k}${i.id}" data-b="${b.id}" data-i="${i.id}" data-k="${k}" value="${esc(i[k])}"${n?' inputmode="decimal"':''}></label>`;
     return`<div class="item"><div class="f">${inp('n','Item')}<button class="x" data-a="delI" data-b="${b.id}" data-id="${i.id}" aria-label="Remove item">×</button></div><div class="g">${inp('q','Qty',1)}${inp('p','Price',1)}<div>Amount<b id="m${i.id}"></b></div></div><div class="who"><button class="all" id="a${i.id}" data-a="all" data-b="${b.id}" data-id="${i.id}"${S.people.length?'':' hidden'} aria-pressed="${all}">Everyone</button>${S.people.map(p=>`<button id="w${i.id}-${p.id}" data-a="who" data-b="${b.id}" data-id="${i.id}" data-p="${p.id}" style="--c:${col(p.id)}" aria-pressed="${w.includes(p.id)}">${av(p.id)}<span data-name="${p.id}"></span></button>`).join('')}</div><p class="lt" id="l${i.id}"></p></div>`}).join('')}</div>
   <button class="add" data-a="addI" data-id="${b.id}">Add item</button>
@@ -261,28 +262,33 @@ $('copy').onclick=async()=>{
 };
 // Export: one canvas picture, saved as a JPG or wrapped in a one-page A4 PDF
 const wrapText=(x,t,w)=>{const out=[];let l='';for(let q of String(t).split(/\s+/)){while(x.measureText(q).width>w){if(l){out.push(l);l=''}let n=q.length;while(n>1&&x.measureText(q.slice(0,n)).width>w)n--;out.push(q.slice(0,n));q=q.slice(n)}const k=l?l+' '+q:q;if(x.measureText(k).width>w){out.push(l);l=q}else l=k}out.push(l);return out};
-// Who pays whom as its own table, then the payment QR codes; returns the next free y
+// Payments table on the left, payment QR codes on the right; returns the next free y
 function payBlock(x,ops,cuts,R,M,W,y){
-  const F=(b,z)=>`${b?700:400} ${z}px Figtree, Arial, sans-serif`,red='#a80f3f',ink='#2b0d19',w=W-2*M,P=18,c=[M,M+w*.36,M+w*.72];
+  const F=(b,z)=>`${b?700:400} ${z}px Figtree, Arial, sans-serif`,red='#a80f3f',ink='#2b0d19',P=18,GAP=50,w=(W-2*M-GAP)/2,Q=M+w+GAP;
   const box=(X,Y,a,h,f)=>ops.push(()=>{x.fillStyle=f;x.fillRect(X,Y,a,h)}),text=(t,X,Y,b,f,al='left',z=26)=>ops.push(()=>{x.font=F(b,z);x.fillStyle=f;x.textAlign=al;x.fillText(t,X,Y)});
-  cuts.push(y-10);text('Who pays whom',M,y+30,1,red,'left',32);y+=50;
-  const row=(a,b,v,head)=>{x.font=F(head,26);const A=wrapText(x,a,c[1]-c[0]-2*P),B=wrapText(x,b,c[2]-c[1]-2*P),h=Math.max(A.length,B.length)*34+24,Y=y;if(!head)cuts.push(Y);if(head)box(M,Y,w,h,red);
-    const f=head?'#fff':ink;A.forEach((t,i)=>text(t,c[0]+P,Y+38+i*34,head,f));B.forEach((t,i)=>text(t,c[1]+P,Y+38+i*34,head,f));text(v,M+w-P,Y+38,1,head?'#fff':red,'right');y+=h;box(M,y-1,w,2,'#dcaebd')};
-  if(R.noPayer||!R.pay.length){text(R.noPayer?'Choose who paid each receipt first.':'No one owes anything.',M,y+30,0,ink);y+=50}
-  else{row('Who pays','Pays to','Amount',1);R.pay.forEach(([a,b,v])=>row(name(a),name(b),peso(v)))}
+  const edges=[y-10];let a=y;
+  const row=(t,v,head)=>{x.font=F(1,26);const vw=v?x.measureText(v).width+30:0;x.font=F(head,26);const L=wrapText(x,t,w-2*P-vw),h=L.length*34+24,Y=a;if(!head)edges.push(Y);if(head)box(M,Y,w,h,red);
+    L.forEach((q,i)=>text(q,M+P,Y+38+i*34,head,head?'#fff':ink));if(v)text(v,M+w-P,Y+38,1,head?'#fff':red,'right');a+=h;box(M,a-1,w,2,'#dcaebd')};
+  row('Who pays whom','Amount',1);
+  if(R.noPayer)row('Choose who paid each receipt first','');else if(!R.pay.length)row('No one owes anything','');else R.pay.forEach(([p,q,v])=>row(`${name(p)} pays ${name(q)}`,peso(v)));
+  edges.push(a);
   const due={};R.pay.forEach(([,b,v])=>due[b]=(due[b]||0)+v);
-  const list=S.people.filter(p=>pics[p.qr]?.naturalWidth).sort((a,b)=>(due[b.id]||0)-(due[a.id]||0));
+  const list=S.people.filter(p=>pics[p.qr]?.naturalWidth).sort((a,b)=>(due[b.id]||0)-(due[a.id]||0)),cards=[];let b=y;
   if(list.length){
-    const s=Math.max(330,Math.round(W*.2)),n=Math.max(1,Math.floor((w+40)/(s+40)));y+=40;cuts.push(y-10);text('Scan to pay',M,y+30,1,red,'left',32);y+=54;
+    box(Q,y,w,58,red);text('Scan to pay',Q+P,y+38,1,'#fff');b=y+58+20;
+    const n=list.length>1?2:1,s=n>1?(w-24)/2:Math.min(w,Math.max(360,w*.6));
     for(let i=0;i<list.length;i+=n){
-      if(i)cuts.push(y-6);let low=y;const Y=y;
-      list.slice(i,i+n).forEach((p,k)=>{const X=M+k*(s+40),im=pics[p.qr],z=Math.min((s-16)/im.naturalWidth,(s-16)/im.naturalHeight),a=im.naturalWidth*z,h=im.naturalHeight*z;
-        box(X,Y,s,s,'#dcaebd');box(X+2,Y+2,s-4,s-4,'#fff');ops.push(()=>x.drawImage(im,X+(s-a)/2,Y+(s-h)/2,a,h));
-        x.font=F(1,28);const L=wrapText(x,'Pay '+name(p.id),s);L.forEach((t,q)=>text(t,X+s/2,Y+s+38+q*36,1,ink,'center',28));let e=Y+s+38+(L.length-1)*36;
-        if(due[p.id]){e+=36;text(peso(due[p.id])+' in total',X+s/2,e,0,red,'center')}low=Math.max(low,e+34)});
-      y=low}
+      // Later rows start level with a table row, so a page break can pass between them
+      if(i)b=edges.find(e=>e>=b)??b;const Y=b;let low=Y;
+      list.slice(i,i+n).forEach((p,k)=>{const X=Q+k*(s+24),im=pics[p.qr],z=Math.min((s-16)/im.naturalWidth,(s-16)/im.naturalHeight),c=im.naturalWidth*z,h=im.naturalHeight*z;
+        box(X,Y,s,s,'#dcaebd');box(X+2,Y+2,s-4,s-4,'#fff');ops.push(()=>x.drawImage(im,X+(s-c)/2,Y+(s-h)/2,c,h));
+        x.font=F(1,26);const L=wrapText(x,'Pay '+name(p.id),s);L.forEach((t,q)=>text(t,X+s/2,Y+s+36+q*34,1,ink,'center'));let e=Y+s+36+(L.length-1)*34;
+        if(due[p.id]){e+=34;text(peso(due[p.id])+' in total',X+s/2,e,0,red,'center',24)}low=Math.max(low,e+24)});
+      cards.push([i?Y:y,low]);b=low}
   }
-  return y+10;
+  const end=Math.max(a,b);
+  edges.concat(cards.map(c=>c[0])).forEach(e=>{if(!cards.some(([p,q])=>e>p&&e<q)&&!(e>y&&e<a&&!edges.includes(e)))cuts.push(e)});cuts.sort((p,q)=>p-q);
+  return end+14;
 }
 // Summarized export: receipts down the side, one column per person, then the receipt total and who paid
 function table(){
@@ -328,7 +334,7 @@ function sheet(){
   const rule=()=>{y+=16;const at=y,a=A,w=B-A;ops.push(()=>{x.fillStyle='#c98fa2';x.fillRect(a,at,w,2)});y+=20};
   const soft='#6b3b4c',red='#a80f3f';
   line('Split bill',peso(R.total),58,1,'#fff');const band=y+50;ops.unshift(()=>{x.fillStyle=red;x.fillRect(0,0,W,band)});y=band+44;
-  S.people.forEach(p=>line(name(p.id),peso(R.share[p.id]),36,1,undefined,col(p.id)));
+  S.people.forEach(p=>(cuts.push(y),line(name(p.id),peso(R.share[p.id]),36,1,undefined,col(p.id))));
   if(R.open)line('Not yet assigned',peso(R.open),30,1,red);
   y=payBlock(x,ops,cuts,R,M,W,y+34);
 S.bills.forEach((b,i)=>{
@@ -554,9 +560,10 @@ function excel(){
   R.bills.forEach((b,k)=>{const y=F+k;sum.push([t(bn(k),3),serial(S.bills[k].date),...S.people.map(p=>m((b.by[p.id]||0)/100)),...(open?[m(b.open/100)]:[]),m(b.total/100,5,np+open?`SUM(C${y}:${A(tc-1)}${y})`:''),t(name(S.bills[k].payer)||'Not set',10)])});
   const col=(i,v)=>m(v/100,5,`SUM(${A(i)}${F}:${A(i)}${L})`);
   sum.push([t('Total per person',6),t('',6),...S.people.map((p,i)=>col(2+i,R.share[p.id])),...(open?[col(2+np,R.open)]:[]),col(tc,R.total),t('',6)]);
-  const pay=[[t('Who pays whom',8)],[],[t('Who pays',1),t('Pays to',1),t('Amount',2)]];
-  if(R.noPayer)pay.push([t('Choose who paid each receipt first')]);else if(!R.pay.length)pay.push([t('No one owes anything')]);else R.pay.forEach(([a,b,v])=>pay.push([t(name(a)),t(name(b)),m(v/100)]));
-  const codes=S.people.filter(p=>pics[p.qr]?.naturalWidth),at=pay.length+1;if(codes.length){pay.push([],[t('Scan to pay',8)]);codes.forEach((p,i)=>{pay.push([t('Pay '+name(p.id),3)]);for(let k=0;k<12;k++)pay.push([])})}
+  const pay=[[t('Who pays whom',1),t('Amount',2)]];
+  if(R.noPayer)pay.push([t('Choose who paid each receipt first')]);else if(!R.pay.length)pay.push([t('No one owes anything')]);else R.pay.forEach(([a,b,v])=>pay.push([t(`${name(a)} pays ${name(b)}`),m(v/100)]));
+  const codes=S.people.filter(p=>pics[p.qr]?.naturalWidth);
+  if(codes.length){const put=(r,c)=>{while(pay.length<=r)pay.push([]);while(pay[r].length<3)pay[r].push(null);pay[r][3]=c};put(0,t('Scan to pay',1));codes.forEach((p,i)=>put(1+i*13,t('Pay '+name(p.id),3)))}
   const det=[[...['Receipt','Date','Item'].map(v=>t(v,1)),...['Qty','Price','Amount'].map(v=>t(v,2)),t('Shared by',11)]];
   S.bills.forEach((b,k)=>{
     const add=(n,q,p,who)=>{const y=det.length+1;det.push([t(bn(k)),serial(b.date),t(n),{n:q,s:0,f:''},m(p),m(r2(q*p),4,`ROUND(D${y}*E${y},2)`),t(who,9)])};
@@ -575,10 +582,10 @@ function excel(){
     ['xl/workbook.xml',`${H}<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${OD}"><sheets><sheet name="Summarized" sheetId="1" r:id="rId1"/><sheet name="Who pays whom" sheetId="3" r:id="rId4"/><sheet name="Detailed" sheetId="2" r:id="rId2"/></sheets></workbook>`],
     ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${OD}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${OD}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${OD}/styles" Target="styles.xml"/><Relationship Id="rId4" Type="${OD}/worksheet" Target="worksheets/sheet3.xml"/></Relationships>`],
     ['xl/styles.xml',styles],['xl/worksheets/sheet1.xml',sheetXml(sum,W1,[1,3])],['xl/worksheets/sheet2.xml',sheetXml(det,W2,[0,1])],
-    ['xl/worksheets/sheet3.xml',sheetXml(pay,[fit(S.people.map(p=>'Pay '+name(p.id)),26,40),fit(S.people.map(p=>name(p.id)),22,40),16],[0,3],codes.length?'<drawing r:id="rId1"/>':'')],
+    ['xl/worksheets/sheet3.xml',sheetXml(pay,[fit(R.pay.map(([a,b])=>`${name(a)} pays ${name(b)}`),34,60),16,4,fit(S.people.map(p=>'Pay '+name(p.id)),30,40)],[0,1],codes.length?'<drawing r:id="rId1"/>':'')],
     ...(codes.length?[['xl/worksheets/_rels/sheet3.xml.rels',`${H}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${OD}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
       ['xl/drawings/_rels/drawing1.xml.rels',`${H}<Relationships xmlns="${NS}package/2006/relationships">${codes.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${OD}/image" Target="../media/image${i+1}.jpeg"/>`).join('')}</Relationships>`],
-      ['xl/drawings/drawing1.xml',`${H}<xdr:wsDr xmlns:xdr="${NS}drawingml/2006/spreadsheetDrawing" xmlns:a="${NS}drawingml/2006/main" xmlns:r="${OD}">${codes.map((p,i)=>{const o=pics[p.qr],k=2000000/Math.max(o.naturalWidth,o.naturalHeight),cx=Math.round(o.naturalWidth*k),cy=Math.round(o.naturalHeight*k);return`<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>60000</xdr:colOff><xdr:row>${at+2+i*13}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i+2}" name="QR ${i+1}" descr="Payment QR code"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`}).join('')}</xdr:wsDr>`],
+      ['xl/drawings/drawing1.xml',`${H}<xdr:wsDr xmlns:xdr="${NS}drawingml/2006/spreadsheetDrawing" xmlns:a="${NS}drawingml/2006/main" xmlns:r="${OD}">${codes.map((p,i)=>{const o=pics[p.qr],k=2000000/Math.max(o.naturalWidth,o.naturalHeight),cx=Math.round(o.naturalWidth*k),cy=Math.round(o.naturalHeight*k);return`<xdr:oneCellAnchor><xdr:from><xdr:col>3</xdr:col><xdr:colOff>60000</xdr:colOff><xdr:row>${2+i*13}</xdr:row><xdr:rowOff>40000</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i+2}" name="QR ${i+1}" descr="Payment QR code"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`}).join('')}</xdr:wsDr>`],
       ...codes.map((p,i)=>[`xl/media/image${i+1}.jpeg`,Uint8Array.from(atob(qrs[p.qr].split(',')[1]),k=>k.charCodeAt(0))])]:[])]);
 }
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
