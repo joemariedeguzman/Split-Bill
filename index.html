@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Split bill</title>
-<meta name="claude:search" content="An editable bill splitter that opens with a restaurant receipt and a coffee shop receipt. A person edits names, items, prices, service charge and who paid, scans a photo of another receipt into editable items, taps who shared each item, sees each share and who owes whom, then saves the result as a JPG or PDF. A dinner plate drawn as a pie chart shows the shares, with white paper receipts on a hibiscus pink ground. Also called a split-the-bill calculator or expense sharing tool.">
+<meta name="claude:search" content="A bill splitter that starts blank. A person adds people and receipts, edits names, items, prices, service charge and who paid, scans a photo of a receipt into editable items, taps who shared each item, sees each share and who owes whom, then saves the result as a JPG or PDF. A dinner plate drawn as a pie chart shows the shares, with white paper receipts on a hibiscus pink ground. Also called a split-the-bill calculator or expense sharing tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
 <style>
@@ -39,7 +39,7 @@ main{display:grid;gap:36px;padding-bottom:56px}
 .sum h3{margin-bottom:8px}
 .r{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
 .r>span:not(.av){flex:1;overflow-wrap:anywhere;line-height:1.3}.r b{font-size:20px;white-space:nowrap}
-#settle>p{border-top:1px solid var(--line);padding-top:14px}
+#settle>p,.none{border-top:1px solid var(--line);padding-top:14px}
 #warn{background:var(--on);color:var(--onink);border-radius:10px;padding:12px 20px;font-weight:600;margin-top:16px}
 .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
 .tools button{padding-inline:6px}.tools .main{background:var(--on);border-color:var(--on);color:var(--onink)}
@@ -51,7 +51,7 @@ main{display:grid;gap:36px;padding-bottom:56px}
 <main class="wrap">
 <section><div class="sum"><div class="card"><h3>Each person's share</h3><div id="shares" aria-live="polite"></div></div><div class="card"><h3>Who pays whom</h3><div id="settle"></div></div></div>
 <p id="warn" hidden></p>
-<div class="tools"><button id="jpg" class="main">Save as JPG</button><button id="pdf" class="main">Save as PDF</button><button id="copy">Copy summary</button><button id="equal">Split equally</button><button id="undo">Undo</button><button id="reset">Original receipts</button></div>
+<div class="tools"><button id="jpg" class="main">Save as JPG</button><button id="pdf" class="main">Save as PDF</button><button id="copy">Copy summary</button><button id="equal">Split equally</button><button id="undo">Undo</button><button id="reset">Start over</button></div><p class="hint" style="margin-top:12px">Your entries are saved only in this browser. Anyone else who opens this page starts with a blank one.</p>
 <textarea id="box" hidden readonly aria-label="Summary text"></textarea><p id="msg" role="status" hidden></p><img id="pic" hidden alt="Split bill summary"></section>
 <style>
 #people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px;margin-block:14px 12px}
@@ -102,9 +102,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const num=v=>Math.max(0,parseFloat(v)||0),peso=c=>'₱'+(c/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const KEY='bill-split-1';
 const it=(id,n,q,p)=>({id,n,q,p,who:null});
-const seed=()=>({next:100,people:[{id:1,n:'Joe Marie'},{id:2,n:'Person 2'},{id:3,n:'Person 3'},{id:4,n:'Person 4'}],bills:[
-{id:5,n:'Secret Recipe',payer:1,svc:195.98,disc:0,items:[it(10,'Grilled BBQ C',2,375),it(11,'KF Chick Rice',2,325),it(12,'Spicy Medley (less spicy)',1,745),it(13,'Macaronis add-on',1,50),it(14,'Pink lychee',2,0),it(15,'Pumpkin soup',1,0)]},
-{id:6,n:'Starbucks',payer:1,svc:0,disc:0,items:[it(20,'G-Hibiscus',2,145),it(21,'G-SAR',1,200),it(22,'G-Espresso WM',1,220),it(23,'Bar Chocolate',1,140)]}]});
+const seed=()=>({next:1,people:[],bills:[]});
 let S=seed(),hist=[],pre='';
 // Photos stay in memory only and are gone after a reload
 const photos={};
@@ -147,10 +145,11 @@ function plate(R){
 }
 function results(){
   const R=calc();plate(R);
-  $('grand').textContent=peso(R.total);$('count').textContent=`${S.bills.length} receipt${S.bills.length===1?'':'s'}, ${S.people.length} ${S.people.length===1?'person':'people'}`;
-  $('shares').innerHTML=S.people.map(p=>`<div class="r">${av(p.id)}<span>${esc(name(p.id))}</span><b>${peso(R.share[p.id])}</b></div>`).join('');
-  $('settle').innerHTML=R.noPayer?'<p>Choose who paid each receipt to see who owes whom.</p>':R.pay.length?R.pay.map(([a,b,m])=>`<div class="r">${av(a)}<span>${esc(name(a))} pays ${esc(name(b))}</span><b>${peso(m)}</b></div>`).join(''):'<p>No one owes anything.</p>';
-  $('warn').hidden=!R.open;$('warn').textContent=`${peso(R.open)} is not assigned to anyone yet.`;
+  $('grand').textContent=peso(R.total);$('count').textContent=!S.bills.length&&!S.people.length?'Add people and a receipt to start':`${S.bills.length} receipt${S.bills.length===1?'':'s'}, ${S.people.length} ${S.people.length===1?'person':'people'}`;
+  $('shares').innerHTML=!S.people.length?'<p class="none">No people yet.</p>':S.people.map(p=>`<div class="r">${av(p.id)}<span>${esc(name(p.id))}</span><b>${peso(R.share[p.id])}</b></div>`).join('');
+  $('settle').innerHTML=!S.bills.length||!S.people.length?'<p>Nothing to settle yet.</p>':R.noPayer?'<p>Choose who paid each receipt to see who owes whom.</p>':R.pay.length?R.pay.map(([a,b,m])=>`<div class="r">${av(a)}<span>${esc(name(a))} pays ${esc(name(b))}</span><b>${peso(m)}</b></div>`).join(''):'<p>No one owes anything.</p>';
+  $('warn').hidden=!R.open;$('warn').textContent=S.people.length?`${peso(R.open)} is not assigned to anyone yet.`:`Add people to split ${peso(R.open)}.`;
+  ['jpg','pdf','copy','equal'].forEach(k=>$(k).disabled=!S.bills.length);$('reset').disabled=!S.bills.length&&!S.people.length;
   S.bills.forEach((b,i)=>{let sub=0;b.items.forEach(x=>{const a=num(x.q)*num(x.p)*100,w=whoOf(x).length;sub+=a;$('m'+x.id).textContent=peso(a);$('l'+x.id).textContent=!w?'Not assigned to anyone':w===1?'For one person':`${peso(a/w)} each, shared by ${w}`});$('u'+b.id).textContent=peso(sub);$('t'+b.id).textContent=peso(R.bills[i].total);
     const k=$('k'+b.id);if(k){const d=R.bills[i].total-Math.round(b.printed*100),bad=Math.abs(d)>1;k.className='chk'+(bad?' bad':'');k.textContent=bad?`Printed total is ${peso(b.printed*100)}. The items are ${peso(Math.abs(d))} ${d>0?'over':'short'}, so check them against the photo.`:`Matches the printed total of ${peso(b.printed*100)}.`}});
   document.querySelectorAll('[data-name]').forEach(e=>e.textContent=name(+e.dataset.name));
@@ -162,14 +161,14 @@ function draw(){
   $('people').innerHTML=S.people.map((p,i)=>`<div>${av(p.id)}<input id="p${p.id}" data-k="n" value="${esc(p.n)}" placeholder="Person ${i+1}" aria-label="Name of person ${i+1}"><button class="x" data-a="delP" data-id="${p.id}" aria-label="Remove person ${i+1}">×</button></div>`).join('');
   $('bills').innerHTML=S.bills.map(b=>`<article><div class="head"><input id="n${b.id}" data-b="${b.id}" data-k="n" value="${esc(b.n)}" placeholder="Receipt name" aria-label="Receipt name"><button class="x" data-a="delB" data-id="${b.id}" aria-label="Remove receipt">×</button></div>${b.printed?`<p class="chk" id="k${b.id}"></p>`:''}${photos[b.id]?`<details><summary>View photo</summary><img src="${photos[b.id]}" alt="Scanned receipt"></details>`:''}<div>${b.items.map(i=>{const w=whoOf(i),all=w.length===S.people.length;
     const inp=(k,l,n)=>`<label>${l}<input${n?' class="num"':''} id="${k}${i.id}" data-b="${b.id}" data-i="${i.id}" data-k="${k}" value="${esc(i[k])}"${n?' inputmode="decimal"':''}></label>`;
-    return`<div class="item"><div class="f">${inp('n','Item')}<button class="x" data-a="delI" data-b="${b.id}" data-id="${i.id}" aria-label="Remove item">×</button></div><div class="g">${inp('q','Qty',1)}${inp('p','Price',1)}<div>Amount<b id="m${i.id}"></b></div></div><div class="who"><button class="all" id="a${i.id}" data-a="all" data-b="${b.id}" data-id="${i.id}" aria-pressed="${all}">Everyone</button>${S.people.map(p=>`<button id="w${i.id}-${p.id}" data-a="who" data-b="${b.id}" data-id="${i.id}" data-p="${p.id}" style="--c:${col(p.id)}" aria-pressed="${w.includes(p.id)}">${av(p.id)}<span data-name="${p.id}"></span></button>`).join('')}</div><p class="lt" id="l${i.id}"></p></div>`}).join('')}</div>
+    return`<div class="item"><div class="f">${inp('n','Item')}<button class="x" data-a="delI" data-b="${b.id}" data-id="${i.id}" aria-label="Remove item">×</button></div><div class="g">${inp('q','Qty',1)}${inp('p','Price',1)}<div>Amount<b id="m${i.id}"></b></div></div><div class="who"><button class="all" id="a${i.id}" data-a="all" data-b="${b.id}" data-id="${i.id}"${S.people.length?'':' hidden'} aria-pressed="${all}">Everyone</button>${S.people.map(p=>`<button id="w${i.id}-${p.id}" data-a="who" data-b="${b.id}" data-id="${i.id}" data-p="${p.id}" style="--c:${col(p.id)}" aria-pressed="${w.includes(p.id)}">${av(p.id)}<span data-name="${p.id}"></span></button>`).join('')}</div><p class="lt" id="l${i.id}"></p></div>`}).join('')}</div>
   <button class="add" data-a="addI" data-id="${b.id}">Add item</button>
   <div class="sumup"><div><span>Subtotal</span><b id="u${b.id}"></b></div>
   <label>Service charge<input class="num" id="s${b.id}" data-b="${b.id}" data-k="svc" inputmode="decimal" value="${esc(b.svc)}"></label>
   <label>Discount<input class="num" id="d${b.id}" data-b="${b.id}" data-k="disc" inputmode="decimal" value="${esc(b.disc)}"></label>
   <div class="tot"><span>Total</span><b id="t${b.id}"></b></div>
   <label>Paid by<select id="y${b.id}" data-b="${b.id}" data-k="payer"><option value="0">Choose</option>${S.people.map(p=>`<option value="${p.id}" data-name="${p.id}"${p.id===b.payer?' selected':''}></option>`).join('')}</select></label></div></article>`).join('');
-  if(!S.bills.length)$('bills').innerHTML=`<div class="card empty"><h3>No receipts yet</h3><p>Scan a photo or type one in below. Your people are kept.</p>${hist.length?'<button id="back">Undo</button>':''}</div>`;
+  if(!S.bills.length)$('bills').innerHTML=`<div class="card empty"><h3>No receipts yet</h3><p>Scan a photo or type one in below.</p>${hist.length?'<button id="back">Undo</button>':''}</div>`;
   if($('back'))$('back').onclick=()=>$('undo').click();
   $('clear').disabled=!S.bills.length;
   results();if(f)$(f)?.focus({preventScroll:true});
@@ -185,7 +184,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(e.target.dataset.k&&pre&&pre!==JSON.stringify(S)){push(pre);pre=JSON.stringify(S);results()}});
 const acts={
   addP(){const id=S.next++;S.people.push({id,n:''});return'p'+id},
-  delP(d){if(S.people.length<2)return;const id=+d.id;S.people=S.people.filter(p=>p.id!==id);S.bills.forEach(b=>{if(b.payer===id)b.payer=0;b.items.forEach(i=>{if(i.who)i.who=i.who.filter(x=>x!==id)})})},
+  delP(d){const id=+d.id;S.people=S.people.filter(p=>p.id!==id);S.bills.forEach(b=>{if(b.payer===id)b.payer=0;b.items.forEach(i=>{if(i.who)i.who=i.who.filter(x=>x!==id)})})},
   addB(){const id=S.next++;delete photos[id];S.bills.push({id,n:'',payer:0,svc:0,disc:0,items:[it(S.next++,'',1,'')]});return'n'+id},
   delB(d){S.bills=S.bills.filter(b=>b.id!==+d.id)},
   addI(d){const id=S.next++;bill(d.id).items.push(it(id,'',1,''));return'n'+id},
@@ -420,7 +419,10 @@ async function out(kind){
 }
 $('jpg').onclick=()=>out('jpg');$('pdf').onclick=()=>out('pdf');
 const hot=window.claude?.hot;
-const start=d=>{let s=d?.S;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(s?.people?.length&&s.bills)S=s;draw()};
+const start=d=>{let s=d?.S;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  // Earlier versions opened with sample receipts; an untouched copy of those counts as blank
+  const old=s?.next===100&&s.people?.length===4&&s.people.slice(1).every((p,i)=>p.n==='Person '+(i+2))&&s.bills?.length===2&&s.bills.every(b=>b.items.every(i=>!i.who))&&Math.round(s.bills.reduce((t,b)=>t+num(b.svc)*100-num(b.disc)*100+b.items.reduce((a,i)=>a+num(i.q)*num(i.p)*100,0),0))===324098;
+  if(s?.people&&s.bills&&!old)S=s;draw()};
 hot?.snapshot?.(()=>({S}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
