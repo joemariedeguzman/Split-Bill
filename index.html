@@ -78,7 +78,10 @@ label{display:block;font-size:14px;line-height:20px;color:var(--soft)}label inpu
 @media(max-width:859px){#bills{grid-template-columns:minmax(0,1fr)}}
 article{background:var(--paper);padding:20px 20px 32px;border-radius:16px 16px 0 0;--z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;-webkit-mask:var(--z);mask:var(--z)}
 .f{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}.head input{font-weight:700;font-size:18px}
-.dt{margin-top:12px}.dt input{-webkit-appearance:none;appearance:none;text-align:left}
+.dt{margin-top:12px}.dt input{-webkit-appearance:none;appearance:none;padding-block:0;text-align:left}
+.dt input::-webkit-datetime-edit{padding:0}
+/* iPhone and iPad draw the date in an inner box of their own, which otherwise sits at the top */
+@supports (-webkit-touch-callout:none){.dt input{display:flex;align-items:center}.dt input::-webkit-date-and-time-value{flex:1;margin:0;padding:0;min-height:24px;line-height:24px;text-align:left}}
 .item,.sumup{border-top:2px dashed var(--line);margin-top:20px;padding-top:16px}
 .g{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,5fr);gap:8px;margin-top:12px}
 .g div{font-size:14px;line-height:20px;color:var(--soft)}.g b{display:block;margin-top:4px;height:44px;line-height:44px;padding-right:13px;text-align:right;font-size:16px;color:var(--ink);background:var(--bg);border-radius:10px;white-space:nowrap}
